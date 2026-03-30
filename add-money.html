@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Money | Sanchay Saathi</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .add-money {
+            padding: 1.5rem 0 5rem 0;
+            background-color: var(--lightBg);
+            min-height: 100vh;
+        }
+        .add-money-header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        .add-money-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--black);
+            margin-bottom: 0.5rem;
+        }
+        .add-money-subtitle {
+            color: var(--mediumGray);
+            font-size: 0.95rem;
+        }
+        .add-money-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .add-money-card {
+            background-color: var(--white);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(0,0,0,0.02);
+        }
+        .wallet-summary {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--lightBg);
+        }
+        .wallet-balance {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.25rem;
+        }
+        .wallet-label {
+            color: var(--mediumGray);
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .section-heading {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            color: var(--black);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .section-heading i { color: var(--primary); }
+
+        .form-group { margin-bottom: 1.5rem; }
+        .form-label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            color: var(--black);
+        }
+        .form-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--white);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        .amount-options {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .amount-option {
+            background-color: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1rem 0.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .amount-option:hover { border-color: var(--primary-light); }
+        .amount-option.selected {
+            background-color: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.15);
+        }
+        .amount-value { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.2rem; }
+        .amount-description { font-size: 0.7rem; color: var(--mediumGray); opacity: 0.8; }
+
+        .payment-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .payment-option {
+            background-color: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .payment-option:hover { border-color: var(--primary-light); background: var(--white); }
+        .payment-option.selected {
+            background-color: var(--white);
+            border-color: var(--primary);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.1);
+        }
+        .payment-icon { font-size: 1.75rem; color: var(--mediumGray); }
+        .payment-option.selected .payment-icon { color: var(--primary); }
+        .payment-name { font-weight: 600; font-size: 0.95rem; color: var(--black); }
+
+        .secure-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            color: var(--positive);
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 1.5rem 0;
+            padding: 0.75rem;
+            background: rgba(16, 185, 129, 0.1);
+            border-radius: 8px;
+        }
+
+        .btn-pay {
+            width: 100%;
+            padding: 1.25rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 12px;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            border: none;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-pay:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center; justify-content: center;
+            z-index: 1000;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content {
+            background: var(--white);
+            width: 90%; max-width: 400px;
+            border-radius: 20px; padding: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            transform: scale(0.95); transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .modal-header h3 { font-size: 1.25rem; display: flex; align-items: center; gap: 0.5rem; color: var(--black); }
+        .close-btn { background: none; border: none; font-size: 1.5rem; color: var(--mediumGray); cursor: pointer; }
+        
+        .pin-inputs { display: flex; justify-content: center; gap: 1rem; margin: 2rem 0; }
+        .pin-box {
+            width: 50px; height: 60px;
+            border: 2px solid #e2e8f0; border-radius: 12px;
+            font-size: 2rem; text-align: center; font-weight: 700;
+            background: #f8fafc; transition: all 0.2s;
+        }
+        .pin-box:focus { border-color: var(--primary); outline: none; background: var(--white); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+
+        /* Transaction History styling */
+        .transaction-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1.25rem 0; border-bottom: 1px solid var(--lightBg);
+        }
+        .transaction-item:last-child { border-bottom: none; }
+        .t-icon {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: var(--primary-light); color: var(--primary);
+            display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+        }
+        .t-details { flex: 1; margin-left: 1rem; }
+        .t-title { font-weight: 600; color: var(--black); }
+        .t-date { font-size: 0.8rem; color: var(--mediumGray); }
+        .t-amount { font-weight: 700; font-size: 1.1rem; color: var(--positive); }
+        
+        @media (min-width: 768px) {
+            .add-money-grid { grid-template-columns: 3fr 2fr; }
+        }
+        @media (max-width: 600px) {
+            .amount-options { grid-template-columns: repeat(2, 1fr); }
+            .payment-options { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <div class="logo-icon"><i class="ri-line-chart-fill"></i></div>
+                <h1 class="logo-text">Sanchay<span class="accent">Saathi</span></h1>
+            </div>
+            <nav class="desktop-nav">
+                <a href="dashboard.html" class="nav-link">Dashboard</a>
+                <a href="insights.html" class="nav-link">Insights</a>
+                <a href="profile.html" class="nav-link">Profile</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="add-money">
+        <div class="container">
+            <div class="add-money-header">
+                <h1 class="add-money-title">Fund Your Wallet</h1>
+                <p class="add-money-subtitle">Fast, secure, and encrypted top-ups for your investment journey.</p>
+            </div>
+
+            <div class="add-money-grid">
+                <!-- Left Column: Add Money Flow -->
+                <div class="add-money-card">
+                    <div class="wallet-summary">
+                        <div class="wallet-label">Available Balance</div>
+                        <div class="wallet-balance" id="walletBalance">₹0.00</div>
+                    </div>
+
+                    <div class="section-heading"><i class="ri-money-rupee-circle-fill"></i> Select Amount</div>
+                    <div class="amount-options">
+                        <div class="amount-option" data-amount="500">
+                            <div class="amount-value">₹500</div>
+                            <div class="amount-description">Starter</div>
+                        </div>
+                        <div class="amount-option" data-amount="1000">
+                            <div class="amount-value">₹1,000</div>
+                            <div class="amount-description">Popular</div>
+                        </div>
+                        <div class="amount-option" data-amount="5000">
+                            <div class="amount-value">₹5,000</div>
+                            <div class="amount-description">Growth</div>
+                        </div>
+                        <div class="amount-option" data-amount="10000">
+                            <div class="amount-value">₹10,000</div>
+                            <div class="amount-description">Premium</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Or enter custom amount (₹)</label>
+                        <input type="number" class="form-input" id="customAmount" placeholder="e.g. 2500" min="100">
+                    </div>
+
+                    <div class="section-heading" style="margin-top:2rem;"><i class="ri-bank-card-fill"></i> Payment Method</div>
+                    <div class="payment-options">
+                        <div class="payment-option selected" data-method="UPI">
+                            <i class="ri-qr-code-line payment-icon"></i>
+                            <div class="payment-name">UPI / QR Code</div>
+                        </div>
+                        <div class="payment-option" data-method="Credit/Debit Card">
+                            <i class="ri-mastercard-line payment-icon"></i>
+                            <div class="payment-name">Credit/Debit Card</div>
+                        </div>
+                        <div class="payment-option" data-method="Net Banking">
+                            <i class="ri-bank-line payment-icon"></i>
+                            <div class="payment-name">Net Banking</div>
+                        </div>
+                    </div>
+
+                    <div class="secure-badge">
+                        <i class="ri-shield-check-fill" style="font-size:1.2rem;"></i> End-to-End 256-bit Bank-Grade Encryption
+                    </div>
+
+                    <button class="btn-pay" id="initiatePaymentBtn">
+                        Proceed to Pay <span id="btnAmountText"></span>
+                    </button>
+                </div>
+
+                <!-- Right Column: History & Tips -->
+                <div>
+                    <div class="add-money-card" style="margin-bottom: 1.5rem; padding: 1.5rem;">
+                        <div class="section-heading" style="margin-bottom: 0.5rem;"><i class="ri-history-line"></i> Recent Top-ups</div>
+                        <div id="transactionHistory">
+                            <!-- JS injected -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Secure PIN Modal -->
+    <div id="pinModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="ri-lock-2-fill" style="color:var(--positive)"></i> Secure Verification</h3>
+                <button id="closeModalBtn" class="close-btn"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="modal-body" style="text-align: center;">
+                <p style="color:var(--mediumGray); font-size:0.95rem; margin-bottom:1rem;">
+                    Enter your 4-digit Sathi PIN to confirm the addition of <b id="confirmAmountText" style="color:var(--black)"></b> via <b id="confirmMethodText" style="color:var(--black)"></b>.
+                </p>
+                <div class="pin-inputs">
+                    <input type="password" class="pin-box" maxlength="1" id="pin1">
+                    <input type="password" class="pin-box" maxlength="1" id="pin2">
+                    <input type="password" class="pin-box" maxlength="1" id="pin3">
+                    <input type="password" class="pin-box" maxlength="1" id="pin4">
+                </div>
+            </div>
+            <div style="margin-top:1.5rem;">
+                <button id="submitPinBtn" class="btn-pay" style="padding:1rem;">Confirm Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <div class="mobile-bottom-nav">
+        <a href="dashboard.html"><i class="ri-dashboard-line"></i></a>
+        <a href="insights.html"><i class="ri-line-chart-line"></i></a>
+        <a href="add-money.html" class="active"><i class="ri-add-circle-fill" style="font-size:1.5rem"></i></a>
+        <a href="profile.html"><i class="ri-user-line"></i></a>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script>
+        const WalletManager = {
+            getBalance: () => parseFloat(sessionStorage.getItem('walletBalance')) || 0,
+            addMoney: (amount) => {
+                const current = parseFloat(sessionStorage.getItem('walletBalance')) || 0;
+                const newBalance = current + parseFloat(amount);
+                sessionStorage.setItem('walletBalance', newBalance.toString());
+                return newBalance;
+            },
+            format: (amount) => `₹${parseFloat(amount).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`
+        };
+
+        let selectedAmount = 0;
+        let selectedMethod = 'UPI';
+
+        const walletDisplay = document.getElementById('walletBalance');
+        const customAmount = document.getElementById('customAmount');
+        const options = document.querySelectorAll('.amount-option');
+        const paymentOptions = document.querySelectorAll('.payment-option');
+        const btnAmountText = document.getElementById('btnAmountText');
+        const historyContainer = document.getElementById('transactionHistory');
+
+        // Modal
+        const modal = document.getElementById('pinModal');
+        const closeBtn = document.getElementById('closeModalBtn');
+        const initiateBtn = document.getElementById('initiatePaymentBtn');
+        const submitPinBtn = document.getElementById('submitPinBtn');
+        const pinBoxes = document.querySelectorAll('.pin-box');
+
+        function updateDisplay() {
+            walletDisplay.innerText = WalletManager.format(WalletManager.getBalance());
+        }
+
+        function updateBtnText() {
+            btnAmountText.innerText = selectedAmount > 0 ? `(${WalletManager.format(selectedAmount)})` : '';
+        }
+
+        // Amount Selection
+        options.forEach(opt => {
+            opt.addEventListener('click', () => {
+                options.forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+                selectedAmount = parseFloat(opt.dataset.amount);
+                customAmount.value = '';
+                updateBtnText();
+            });
+        });
+
+        customAmount.addEventListener('input', (e) => {
+            options.forEach(o => o.classList.remove('selected'));
+            selectedAmount = parseFloat(e.target.value) || 0;
+            updateBtnText();
+        });
+
+        // Payment Selection
+        paymentOptions.forEach(opt => {
+            opt.addEventListener('click', () => {
+                paymentOptions.forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+                selectedMethod = opt.dataset.method;
+            });
+        });
+
+        // PIN Input Auto-focus capability
+        pinBoxes.forEach((box, idx) => {
+            box.addEventListener('input', (e) => {
+                // Remove non-digits
+                e.target.value = e.target.value.replace(/\D/g, '');
+                if (e.target.value && idx < pinBoxes.length - 1) {
+                    pinBoxes[idx + 1].focus();
+                }
+            });
+            box.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+                    pinBoxes[idx - 1].focus();
+                }
+            });
+        });
+
+        // Initialize Payment
+        initiateBtn.addEventListener('click', () => {
+            if (selectedAmount < 100) {
+                Toastify({ text: "Minimum amount is ₹100", backgroundColor: "#ff5f6d", gravity: "bottom" }).showToast();
+                return;
+            }
+            document.getElementById('confirmAmountText').innerText = WalletManager.format(selectedAmount);
+            document.getElementById('confirmMethodText').innerText = selectedMethod;
+            
+            modal.classList.add('active');
+            pinBoxes.forEach(b => b.value = '');
+            setTimeout(() => pinBoxes[0].focus(), 100);
+        });
+
+        // Close Modal
+        closeBtn.addEventListener('click', () => modal.classList.remove('active'));
+
+        // Submit Process
+        submitPinBtn.addEventListener('click', () => {
+            const pin = Array.from(pinBoxes).map(b => b.value).join('');
+            if(pin.length < 4) {
+                Toastify({ text: "Enter complete 4-digit PIN", backgroundColor: "#ff5f6d" }).showToast();
+                return;
+            }
+
+            // Success Simulation
+            modal.classList.remove('active');
+            
+            const newBal = WalletManager.addMoney(selectedAmount);
+            updateDisplay();
+            
+            // Add to history
+            const txDate = new Date().toLocaleString('en-IN', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+            const txHTML = `
+                <div class="transaction-item">
+                    <div class="t-icon"><i class="ri-arrow-right-down-line"></i></div>
+                    <div class="t-details">
+                        <div class="t-title">Added via ${selectedMethod}</div>
+                        <div class="t-date">${txDate}</div>
+                    </div>
+                    <div class="t-amount">+₹${selectedAmount.toLocaleString('en-IN')}</div>
+                </div>
+            `;
+            historyContainer.insertAdjacentHTML('afterbegin', txHTML);
+
+            Toastify({
+                text: `✅ Successfully added ${WalletManager.format(selectedAmount)}!`,
+                duration: 4000, gravity: "top", position: "center",
+                backgroundColor: "linear-gradient(to right, #00b09b, #96c93d)"
+            }).showToast();
+
+            // Reset
+            selectedAmount = 0;
+            customAmount.value = '';
+            options.forEach(o => o.classList.remove('selected'));
+            updateBtnText();
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>

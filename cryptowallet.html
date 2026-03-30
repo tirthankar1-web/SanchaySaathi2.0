@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Wallet | Sanchay Saathi</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <style>
+        .crypto-dashboard {
+            padding: 1.5rem 0 5rem 0;
+            background-color: var(--lightBg);
+            min-height: calc(100vh - 70px);
+        }
+        .wallet-card {
+            background: linear-gradient(135deg, #1e3a8a, #4f46e5);
+            color: white;
+            padding: 2rem;
+            border-radius: var(--radius);
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        .wallet-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 300px;
+            height: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .wallet-title {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+        .wallet-address {
+            font-family: monospace;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+        .wallet-balance {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        .currency-badge {
+            font-size: 1rem;
+            font-weight: 500;
+            vertical-align: super;
+            opacity: 0.8;
+        }
+        
+        .transaction-form {
+            background-color: var(--white);
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--darkBg);
+        }
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        #walletInfo, #sendCryptoForm {
+            display: none;
+        }
+        
+        .connect-cta {
+            text-align: center;
+            padding: 4rem 2rem;
+            background-color: var(--white);
+            border-radius: var(--radius);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .connect-icon {
+            font-size: 4rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="ri-line-chart-fill"></i>
+                </div>
+                <h1 class="logo-text">Sanchay<span class="accent">Saathi</span></h1>
+            </div>
+            <nav class="desktop-nav">
+                <a href="recommendations.html" class="nav-link">Recommendations</a>
+                <a href="dashboard.html" class="nav-link">Dashboard</a>
+                <a href="insights.html" class="nav-link">Insights</a>
+                <a href="#" class="nav-link active">Crypto</a>
+                <a href="profile.html" class="nav-link">Profile</a>
+            </nav>
+            <button id="mobile-menu-btn" class="mobile-menu-btn">
+                <i class="ri-menu-line"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="crypto-dashboard">
+        <div class="container">
+            <h1 class="section-title" style="text-align: left; margin-bottom: 1.5rem;">Web3 Wallet</h1>
+            
+            <!-- Connect State -->
+            <div id="connectState" class="connect-cta">
+                <i class="ri-wallet-3-fill connect-icon"></i>
+                <h2>Connect your Web3 Wallet</h2>
+                <p class="step-text" style="max-width: 400px; margin: 1rem auto 2rem auto;">Connect MetaMask or any compatible Web3 wallet to interact with the Ethereum blockchain, view balances, and send crypto.</p>
+                <button id="connectWalletBtn" class="btn btn-primary btn-lg">
+                    Connect Wallet <i class="ri-arrow-right-line"></i>
+                </button>
+            </div>
+
+            <!-- Dashboard State (Hidden by default) -->
+            <div id="walletInfo">
+                <div class="wallet-card">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                        <div>
+                            <div class="wallet-title">Your Ethereum Wallet</div>
+                            <div class="wallet-address" id="walletAddress" style="margin-bottom: 0;">0x...</div>
+                        </div>
+                        <button id="disconnectWalletBtn" style="background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 0.4rem;">
+                            <i class="ri-logout-box-r-line"></i> Disconnect
+                        </button>
+                    </div>
+                    <div class="wallet-balance">
+                        <span id="ethBalance">0.0000</span> <span class="currency-badge">ETH</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sendCryptoForm" style="display: none; margin-top: 2rem;">
+                <h2 class="section-title" style="text-align: left; font-size: 1.5rem; margin-bottom: 1rem;">Send Crypto</h2>
+                <div class="transaction-form">
+                    <form id="sendEthForm">
+                        <div class="form-group">
+                            <label class="form-label" for="recipientAddress">Recipient Address</label>
+                            <input type="text" id="recipientAddress" class="form-control" placeholder="0x..." required pattern="^0x[a-fA-F0-9]{40}$" title="Valid Ethereum address starting with 0x">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="sendAmount">Amount (ETH)</label>
+                            <input type="number" id="sendAmount" class="form-control" step="0.000000000000000001" min="0" placeholder="0.0" required>
+                        </div>
+                        <button type="submit" id="sendEthBtn" class="btn btn-primary btn-lg" style="width: 100%;">
+                            Send Transaction
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <div class="mobile-bottom-nav">
+        <a href="dashboard.html">
+            <i class="ri-dashboard-line"></i>
+            Dashboard
+        </a>
+        <a href="cryptowallet.html" class="active">
+            <i class="ri-bit-coin-line"></i>
+            Crypto
+        </a>
+        <a href="add-money.html">
+            <i class="ri-add-circle-fill"></i>
+        </a>
+        <a href="insights.html">
+            <i class="ri-line-chart-line"></i>
+            Insights
+        </a>
+        <a href="profile.html">
+            <i class="ri-user-line"></i>
+            Profile
+        </a>
+    </div>
+
+    <!-- Mobile menu toggle script -->
+    <script>
+        document.getElementById('mobile-menu-btn')?.addEventListener('click', function () {
+            // There's no mobile-nav div in this simplified page but we prevent error if copied
+        });
+    </script>
+    <script src="index.js" type="module"></script>
+</body>
+</html>

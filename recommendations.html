@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommendations | Sanchay Saathi</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bull: #16a34a;
+            --bull-light: #dcfce7;
+            --bear: #dc2626;
+            --bear-light: #fee2e2;
+            --neutral-c: #d97706;
+            --neutral-light: #fef3c7;
+            --card-radius: 12px;
+        }
+
+        body { background-color: var(--lightBg); }
+
+        .reco-page {
+            padding: 1.5rem 0 6rem 0;
+            min-height: 100vh;
+        }
+
+        /* ── Tab Nav ── */
+        .tab-nav {
+            display: flex;
+            gap: 6px;
+            background: var(--white);
+            border-radius: 12px;
+            padding: 6px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .tab-nav::-webkit-scrollbar { display: none; }
+
+        .tab-btn {
+            flex-shrink: 0;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--mediumGray);
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #3b82f6, #7311cf);
+            color: white;
+            box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+        }
+
+        .tab-btn:hover:not(.active) {
+            background: var(--lightBg);
+            color: var(--black);
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* ── Section title ── */
+        .section-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--mediumGray);
+            margin-bottom: 0.75rem;
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--white);
+            border-radius: var(--card-radius);
+            padding: 1.25rem;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+            margin-bottom: 1rem;
+        }
+
+        .card:last-child { margin-bottom: 0; }
+
+        /* ── Stock / Fund row ── */
+        .stock-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stock-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            color: white;
+        }
+
+        .stock-info { flex: 1; min-width: 0; }
+
+        .stock-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stock-sub {
+            font-size: 0.75rem;
+            color: var(--mediumGray);
+            margin-top: 2px;
+        }
+
+        .stock-right { text-align: right; flex-shrink: 0; }
+
+        .stock-price {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .stock-change {
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .bull-text { color: var(--bull); }
+        .bear-text { color: var(--bear); }
+        .neutral-text { color: var(--neutral-c); }
+
+        /* ── Badge / pill ── */
+        .badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            letter-spacing: 0.02em;
+        }
+
+        .badge-buy  { background: var(--bull-light);    color: var(--bull);     }
+        .badge-hold { background: var(--neutral-light); color: var(--neutral-c);}
+        .badge-sell { background: var(--bear-light);    color: var(--bear);     }
+        .badge-low  { background: #dbeafe; color: #1d4ed8; }
+        .badge-med  { background: var(--neutral-light); color: var(--neutral-c);}
+        .badge-high { background: var(--bear-light);    color: var(--bear);     }
+
+        /* ── ROI bar ── */
+        .roi-bar-wrap {
+            margin-top: 10px;
+        }
+
+        .roi-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 0.8rem;
+        }
+
+        .roi-label { width: 38px; color: var(--mediumGray); flex-shrink: 0; }
+
+        .roi-track {
+            flex: 1;
+            height: 6px;
+            background: var(--lightBg);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .roi-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.8s ease;
+        }
+
+        .roi-val { width: 42px; text-align: right; font-weight: 700; color: var(--bull); }
+
+        /* ── Risk meter ── */
+        .risk-meter {
+            display: flex;
+            gap: 4px;
+            margin-top: 8px;
+        }
+
+        .risk-seg {
+            flex: 1;
+            height: 5px;
+            border-radius: 99px;
+            background: #e5e7eb;
+        }
+
+        .risk-seg.filled-low    { background: var(--bull); }
+        .risk-seg.filled-med    { background: var(--neutral-c); }
+        .risk-seg.filled-high   { background: var(--bear); }
+
+        /* ── Stats grid ── */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .stat-box {
+            background: var(--lightBg);
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+
+        .stat-label { font-size: 0.65rem; color: var(--mediumGray); text-transform: uppercase; letter-spacing: 0.05em; }
+        .stat-val   { font-size: 0.95rem; font-weight: 700; margin-top: 2px; }
+
+        /* ── Heatmap ── */
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 6px;
+        }
+
+        .heatmap-cell {
+            border-radius: 8px;
+            padding: 10px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 2;
+        }
+
+        .heatmap-cell .cell-name {
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .heatmap-cell .cell-change {
+            font-size: 0.85rem;
+            font-weight: 800;
+            margin-top: 2px;
+        }
+
+        .heatmap-cell .cell-sector {
+            font-size: 0.6rem;
+            opacity: 0.75;
+            margin-top: 1px;
+        }
+
+        /* Bull/Bear intensity levels */
+        .h-bull-3 { background: #15803d; color: white; }
+        .h-bull-2 { background: #22c55e; color: white; }
+        .h-bull-1 { background: #86efac; color: #14532d; }
+        .h-neut   { background: #e5e7eb; color: #374151; }
+        .h-bear-1 { background: #fca5a5; color: #7f1d1d; }
+        .h-bear-2 { background: #ef4444; color: white; }
+        .h-bear-3 { background: #991b1b; color: white; }
+
+        /* ── Scheme card (Modi Yojana) ── */
+        .scheme-card {
+            background: var(--white);
+            border-radius: var(--card-radius);
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+            margin-bottom: 1rem;
+        }
+
+        .scheme-header {
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .scheme-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .scheme-title { font-weight: 700; font-size: 0.95rem; }
+        .scheme-tagline { font-size: 0.75rem; color: var(--mediumGray); margin-top: 2px; }
+
+        .scheme-body {
+            padding: 0 1.25rem 1.25rem;
+        }
+
+        .scheme-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--lightBg);
+        }
+
+        .scheme-row:last-child { border-bottom: none; }
+        .scheme-row-label { color: var(--mediumGray); }
+        .scheme-row-val   { font-weight: 600; }
+
+        /* ── MF card ── */
+        .mf-card {
+            background: var(--white);
+            border-radius: var(--card-radius);
+            padding: 1.25rem;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+            margin-bottom: 1rem;
+        }
+
+        .mf-top {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .mf-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .mf-name { font-weight: 700; font-size: 0.95rem; }
+        .mf-cat  { font-size: 0.72rem; color: var(--mediumGray); margin-top: 2px; }
+        .mf-nav  { margin-left: auto; text-align: right; }
+        .mf-nav-val { font-weight: 700; font-size: 1rem; }
+        .mf-nav-lbl { font-size: 0.65rem; color: var(--mediumGray); }
+
+        .mf-returns {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .mf-ret-box {
+            background: var(--lightBg);
+            border-radius: 7px;
+            padding: 7px 5px;
+            text-align: center;
+        }
+
+        .mf-ret-period { font-size: 0.62rem; color: var(--mediumGray); text-transform: uppercase; }
+        .mf-ret-val    { font-size: 0.88rem; font-weight: 700; margin-top: 2px; }
+
+        /* ── Legend ── */
+        .heatmap-legend {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 0.72rem;
+            color: var(--mediumGray);
+        }
+
+        .leg-box {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+
+        .leg-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* ── Tooltip ── */
+        #heatmap-tooltip {
+            position: fixed;
+            background: #1e293b;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s;
+            z-index: 999;
+            max-width: 200px;
+            line-height: 1.5;
+        }
+
+        /* ── Donut chart container ── */
+        .donut-wrap {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin: 0 auto;
+        }
+
+        /* ── Summary banner ── */
+        .summary-banner {
+            background: linear-gradient(135deg, #3b82f6, #7311cf);
+            border-radius: var(--card-radius);
+            padding: 1.25rem;
+            color: white;
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .summary-stat { flex: 1; min-width: 100px; }
+        .summary-stat-val { font-size: 1.4rem; font-weight: 800; }
+        .summary-stat-lbl { font-size: 0.75rem; opacity: 0.85; margin-top: 2px; }
+
+        @media (min-width: 768px) {
+            .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+            .three-col { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="header">
+    <div class="container">
+        <div class="logo">
+            <div class="logo-icon"><i class="ri-line-chart-fill"></i></div>
+            <h1 class="logo-text">Sanchay<span class="accent">Saathi</span></h1>
+        </div>
+        <nav class="desktop-nav">
+            
+            <a href="dashboard.html" class="nav-link">Dashboard</a>
+            <a href="insights.html" class="nav-link">Insights</a>
+            <a href="risk-management.html" class="nav-link">Risk Management</a>
+            <a href="profile.html" class="nav-link">Profile</a>
+        </nav>
+        <button id="mobile-menu-btn" class="mobile-menu-btn"><i class="ri-menu-line"></i></button>
+    </div>
+</header>
+
+<div id="mobile-nav" class="mobile-nav">
+    
+    <a href="dashboard.html" class="mobile-nav-link">Dashboard</a>
+    <a href="insights.html" class="mobile-nav-link">Insights</a>
+    <a href="risk-management.html" class="nav-link">Risk Management</a>
+    <a href="profile.html" class="mobile-nav-link">Profile</a>
+</div>
+
+<!-- ── Tooltip ── -->
+<div id="heatmap-tooltip"></div>
+
+<main class="reco-page">
+    <div class="container">
+
+        <div style="margin-bottom:1.25rem;">
+            <h1 style="font-size:1.5rem;font-weight:700;margin-bottom:0.25rem;">Recommendations</h1>
+            <p style="color:var(--mediumGray);font-size:0.875rem;">Stocks · Mutual Funds · Government Schemes · Risk & ROI Analysis</p>
+        </div>
+
+        <!-- ── Summary Banner ── -->
+        <div class="summary-banner">
+            <div class="summary-stat">
+                <div class="summary-stat-val">18</div>
+                <div class="summary-stat-lbl">Stocks Tracked</div>
+            </div>
+            <div class="summary-stat">
+                <div class="summary-stat-val">8</div>
+                <div class="summary-stat-lbl">MF Picks</div>
+            </div>
+            <div class="summary-stat">
+                <div class="summary-stat-val">10</div>
+                <div class="summary-stat-lbl">Govt Schemes</div>
+            </div>
+            <div class="summary-stat">
+                <div class="summary-stat-val" id="walletDisplay">₹0</div>
+                <div class="summary-stat-lbl">Your Wallet</div>
+            </div>
+        </div>
+
+        <!-- ── Tab Nav ── -->
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('stocks')">
+                <i class="ri-stock-line"></i> Stocks
+            </button>
+            <button class="tab-btn" onclick="switchTab('heatmap')">
+                <i class="ri-bubble-chart-line"></i> Heatmap
+            </button>
+            <button class="tab-btn" onclick="switchTab('mutualfunds')">
+                <i class="ri-funds-line"></i> Mutual Funds
+            </button>
+            <button class="tab-btn" onclick="switchTab('schemes')">
+                <i class="ri-government-line"></i> Modi Yojana
+            </button>
+            <button class="tab-btn" onclick="switchTab('roi')">
+                <i class="ri-bar-chart-2-line"></i> ROI & Risk
+            </button>
+        </div>
+
+        <!-- ════════════════════════════════
+             TAB 1: STOCKS
+        ════════════════════════════════ -->
+        <div id="tab-stocks" class="tab-panel active">
+            <p class="section-label">Top Stock Recommendations — NSE/BSE</p>
+
+            <!-- LARGE CAP -->
+            <p style="font-size:0.8rem;font-weight:600;color:var(--primary);margin-bottom:0.5rem;margin-top:0.5rem;">Large Cap · Low-Medium Risk</p>
+
+            <div class="card">
+                <div class="stock-row">
+                    <div class="stock-logo" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8)">R</div>
+                    <div class="stock-info">
+                        <div class="stock-name">Reliance Industries</div>
+                        <div class="stock-sub">NSE: RELIANCE · Energy &amp; Retail</div>
+                        <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+                            <span class="badge badge-buy">STRONG BUY</span>
+                            <span class="badge badge-med">Medium Risk</span>
+                        </div>
+                    </div>
+                    <div class="stock-right">
+                        <div class="stock-price">₹2,847</div>
+                        <div class="stock-change bull-text">▲ +2.4%</div>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box"><div class="stat-label">P/E Ratio</div><div class="stat-val">24.1</div></div>
+                    <div class="stat-box"><div class="stat-label">1Y Return</div><div class="stat-val bull-text">+19.2%</div></div>
+                    <div class="stat-box"><div class="stat-label">Mkt Cap</div><div class="stat-val">₹19.3L Cr</div></div>
+                </div>
+                <div style="margin-top:10px;font-size:0.78rem;color:var(--mediumGray);line-height:1.5;">
+                    Diversified across energy, retail (JioMart), and telecom (Jio). Strong free cash flow with upcoming green energy investments. Ideal long-term hold.
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="stock-row">
+                    <div class="stock-logo" style="background:linear-gradient(135deg,#0ea5e9,#0369a1)">T</div>
+                    <div class="stock-info">
+                        <div class="stock-name">TCS</div>
+                        <div class="stock-sub">NSE: TCS · IT Services</div>
+                        <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+                            <span class="badge badge-buy">BUY</span>
+                            <span class="badge badge-low">Low Risk</span>
+                        </div>
+                    </div>
+                    <div class="stock-right">
+                        <div class="stock-price">₹3,612</div>
+                        <div class="stock-change bull-text">▲ +1.1%</div>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box"><div class="stat-label">P/E Ratio</div><div class="stat-val">27.8</div></div>
+                    <div class="stat-box"><div class="stat-label">1Y Return</div><div class="stat-val bull-text">+15.6%</div></div>
+                    <div class="stat-box"><div class="stat-label">Dividend</div><div class="stat-val">₹76/yr</div></div>
+                </div>
+                <div style="margin-top:10px;font-size:0.78rem;color:var(--mediumGray);line-height:1.5;">
+                    India's largest IT company with consistent dividend payouts. AI and cloud deals driving new revenue streams. Defensive pick with global exposure.
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="stock-row">
+                    <div class="stock-logo" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)">H</div>
+                    <div class="stock-info">
+                        <div class="stock-name">HDFC Bank</div>
+                        <div class="stock-sub">NSE: HDFCBANK · Banking</div>
+                        <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+                            <span class="badge badge-buy">STRONG BUY</span>
+                            <span class="badge badge-low">Low Risk</span>
+                        </div>
+                    </div>
+                    <div class="stock-right">
+                        <div class="stock-price">₹1,748</div>
+                        <div class="stock-change bull-text">▲ +0.8%</div>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box"><div class="stat-label">P/E Ratio</div><div class="stat-val">18.4</div></div>
+                    <div class="stat-box"><div class="stat-label">1Y Return</div><div class="stat-val bull-text">+12.7%</div></div>
+                    <div class="stat-box"><div class="stat-label">NIM</div><div class="stat-val">3.7%</div></div>
+                </div>
+                <div style="margin-top:10px;font-size:0.78rem;color:var(--mediumGray);line-height:1.5;">
+                    Post-merger stability returning. Strong loan book growth and low NPA ratios make this a dependable banking pick for conservative investors.
+                </div>
+            </div>
+
+            <!-- MID CAP -->
+            <p style="font-size:0.8rem;font-weight:600;color:#7311cf;margin-bottom:0.5rem;margin-top:1.25rem;">Mid Cap · Medium Risk · Higher Growth</p>
+
+            <div class="card">
+                <div class="stock-row">
+                    <div class="stock-logo" style="background:linear-gradient(135deg,#f59e0b,#d97706)">Z</div>
+                    <div class="stock-info">
+                        <div class="stock-name">Zomato</div>
+                        <div class="stock-sub">NSE: ZOMATO · Food Tech</div>
+                        <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+                            <span class="badge badge-buy">BUY</span>
+                            <span class="badge badge-med">Medium Risk</span>
+                        </div>
+                    </div>
+                    <div class="stock-right">
+                        <div class="stock-price">₹238</div>
+                        <div class="stock-change bull-text">▲ +3.6%</div>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box"><div class="stat-label">P/E Ratio</div><div class="stat-val">78.2</div></div>
+                    <div class="stat-box"><div class="stat-label">1Y Return</div><div class="stat-val bull-text">+42.1%</div></div>
+                    <div class="stat-box"><div class="stat-label">GOV</div><div class="stat-val">Positive</div></div>
+                </div>
+                <div style="margin-top:10px;font-size:0.78rem;color:var(--mediumGray);line-height:1.5;">
+                    Turned profitable in FY24. Blinkit quick-commerce growing fast. High valuation but backed by strong user growth — suitable for 3–5 year horizon.
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="stock-row">
+                    <div class="stock-logo" style="background:linear-gradient(135deg,#10b981,#059669)">A</div>
+                    <div class="stock-info">
+                        <div class="stock-name">Adani Ports</div>
+                        <div class="stock-sub">NSE: ADANIPORTS · Infrastructure</div>
+                        <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+                            <span class="badge badge-buy">BUY</span>
+                            <span class="badge badge-med">Medium Risk</span>
+                        </div>
+                    </div>
+                    <div class="stock-right">
+                        <div class="stock-price">₹1,198</div>
+                        <div class="stock-change bull-text">▲ +1.9%</div>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box"><div class="stat-label">P/E Ratio</div><div class="stat-val">21.6</div></div>
+                    <div class="stat-box"><div class="stat-label">1Y Return</div><div class="stat-val bull-text">+28.4%</div></div>
+                    <div class="stat-box"><div class="stat-label">Capacity</div><div class="stat-val">+15%</div></div>
+                </div>
+                <div style="margin-top:10px;font-size:0.78rem;color:var(--mediumGray);line-height:1.5;">
+                    Beneficiary of PM Gati Shakti infra push. Port cargo volumes growing with India's export boom. Long runway for growth.
+                </div>
+            </div>
+
+            <!-- AVOID -->
+            <p style="font-size:0.8rem;font-weight:600;color:var(--bear);margin-bottom:0.5rem;margin-top:1.25rem;">Caution / Avoid · High Risk</p>
+
+            <div class="card" style="border-left:3px solid var(--bear);">
+                <div class="stock-row">
+                    <div class="stock-logo" style="background:linear-gradient(135deg,#ef4444,#b91c1c)">P</div>
+                    <div class="stock-info">
+                        <div class="stock-name">Paytm (One 97)</div>
+                        <div class="stock-sub">NSE: PAYTM · Fintech</div>
+                        <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+                            <span class="badge badge-sell">AVOID</span>
+                            <span class="badge badge-high">High Risk</span>
+                        </div>
+                    </div>
+                    <div class="stock-right">
+                        <div class="stock-price">₹347</div>
+                        <div class="stock-change bear-text">▼ −1.8%</div>
+                    </div>
+                </div>
+                <div style="margin-top:10px;font-size:0.78rem;color:var(--mediumGray);line-height:1.5;">
+                    RBI regulatory action, loss-making operations, and unclear path to profitability. High risk for retail investors — avoid until fundamentals improve.
+                </div>
+            </div>
+        </div>
+
+        <!-- ════════════════════════════════
+             TAB 2: HEATMAP
+        ════════════════════════════════ -->
+        <div id="tab-heatmap" class="tab-panel">
+            <p class="section-label">Nifty 50 Sentiment Heatmap</p>
+
+            <div class="heatmap-legend">
+                <span class="leg-item"><span class="leg-box" style="background:#15803d"></span> Strongly Bullish (&gt;3%)</span>
+                <span class="leg-item"><span class="leg-box" style="background:#22c55e"></span> Bullish (1–3%)</span>
+                <span class="leg-item"><span class="leg-box" style="background:#86efac"></span> Mildly Bullish</span>
+                <span class="leg-item"><span class="leg-box" style="background:#e5e7eb"></span> Neutral</span>
+                <span class="leg-item"><span class="leg-box" style="background:#fca5a5"></span> Mildly Bearish</span>
+                <span class="leg-item"><span class="leg-box" style="background:#ef4444"></span> Bearish</span>
+                <span class="leg-item"><span class="leg-box" style="background:#991b1b"></span> Strongly Bearish</span>
+            </div>
+
+            <div class="card" style="padding:1rem;">
+                <div class="heatmap-grid" id="heatmapGrid"></div>
+            </div>
+
+            <div class="card" style="margin-top:1rem;">
+                <p style="font-size:0.85rem;font-weight:600;margin-bottom:0.75rem;">Market Breadth</p>
+                <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+                    <div style="flex:1;min-width:120px;">
+                        <div style="font-size:0.7rem;color:var(--mediumGray);margin-bottom:4px;">Bullish Stocks</div>
+                        <div style="font-size:1.4rem;font-weight:800;color:var(--bull);" id="bullCount">—</div>
+                    </div>
+                    <div style="flex:1;min-width:120px;">
+                        <div style="font-size:0.7rem;color:var(--mediumGray);margin-bottom:4px;">Bearish Stocks</div>
+                        <div style="font-size:1.4rem;font-weight:800;color:var(--bear);" id="bearCount">—</div>
+                    </div>
+                    <div style="flex:1;min-width:120px;">
+                        <div style="font-size:0.7rem;color:var(--mediumGray);margin-bottom:4px;">Neutral</div>
+                        <div style="font-size:1.4rem;font-weight:800;color:var(--neutral-c);" id="neutCount">—</div>
+                    </div>
+                    <div style="flex:1;min-width:140px;">
+                        <div style="font-size:0.7rem;color:var(--mediumGray);margin-bottom:4px;">Overall Sentiment</div>
+                        <div style="font-size:1rem;font-weight:800;" id="overallSentiment">—</div>
+                    </div>
+                </div>
+                <div style="margin-top:12px;height:8px;border-radius:99px;overflow:hidden;background:#fee2e2;display:flex;">
+                    <div id="sentimentBar" style="height:100%;background:linear-gradient(to right,#22c55e,#15803d);border-radius:99px;transition:width 1s ease;width:0%"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:var(--mediumGray);margin-top:3px;">
+                    <span>Bearish</span><span>Bullish</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ════════════════════════════════
+             TAB 3: MUTUAL FUNDS
+        ════════════════════════════════ -->
+        <div id="tab-mutualfunds" class="tab-panel">
+            <p class="section-label">Top Mutual Fund Picks — 2025–26</p>
+
+            <!-- Equity -->
+            <p style="font-size:0.8rem;font-weight:600;color:var(--primary);margin-bottom:0.75rem;">Equity Funds</p>
+
+            <div class="mf-card">
+                <div class="mf-top">
+                    <div class="mf-icon" style="background:#dbeafe;color:#1d4ed8;"><i class="ri-building-2-line"></i></div>
+                    <div>
+                        <div class="mf-name">Mirae Asset Large Cap Fund</div>
+                        <div class="mf-cat">Large Cap · Direct Growth</div>
+                        <div style="margin-top:4px;display:flex;gap:5px;">
+                            <span class="badge badge-buy">STRONG BUY</span>
+                            <span class="badge badge-low">Low Risk</span>
+                        </div>
+                    </div>
+                    <div class="mf-nav">
+                        <div class="mf-nav-val">₹114.6</div>
+                        <div class="mf-nav-lbl">NAV</div>
+                    </div>
+                </div>
+                <div class="mf-returns">
+                    <div class="mf-ret-box"><div class="mf-ret-period">1Y</div><div class="mf-ret-val bull-text">+18.4%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">3Y</div><div class="mf-ret-val bull-text">+16.1%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">5Y</div><div class="mf-ret-val bull-text">+14.8%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">10Y</div><div class="mf-ret-val bull-text">+15.2%</div></div>
+                </div>
+                <div style="font-size:0.75rem;color:var(--mediumGray);line-height:1.5;">
+                    Consistent top-quartile performer. Expense ratio 0.54%. Min SIP ₹1,000/month. Best suited for 5+ year horizon.
+                </div>
+                <div class="risk-meter" style="margin-top:8px;">
+                    <div class="risk-seg filled-low"></div>
+                    <div class="risk-seg filled-low"></div>
+                    <div class="risk-seg filled-low"></div>
+                    <div class="risk-seg"></div>
+                    <div class="risk-seg"></div>
+                </div>
+                <div style="font-size:0.65rem;color:var(--mediumGray);margin-top:3px;">Risk Level: Low-Moderate (3/5)</div>
+            </div>
+
+            <div class="mf-card">
+                <div class="mf-top">
+                    <div class="mf-icon" style="background:#f3e8ff;color:#7311cf;"><i class="ri-pie-chart-2-line"></i></div>
+                    <div>
+                        <div class="mf-name">Parag Parikh Flexi Cap</div>
+                        <div class="mf-cat">Flexi Cap · Direct Growth</div>
+                        <div style="margin-top:4px;display:flex;gap:5px;">
+                            <span class="badge badge-buy">STRONG BUY</span>
+                            <span class="badge badge-med">Med Risk</span>
+                        </div>
+                    </div>
+                    <div class="mf-nav">
+                        <div class="mf-nav-val">₹82.3</div>
+                        <div class="mf-nav-lbl">NAV</div>
+                    </div>
+                </div>
+                <div class="mf-returns">
+                    <div class="mf-ret-box"><div class="mf-ret-period">1Y</div><div class="mf-ret-val bull-text">+21.7%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">3Y</div><div class="mf-ret-val bull-text">+18.4%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">5Y</div><div class="mf-ret-val bull-text">+20.1%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">10Y</div><div class="mf-ret-val bull-text">+17.6%</div></div>
+                </div>
+                <div style="font-size:0.75rem;color:var(--mediumGray);line-height:1.5;">
+                    Global + Indian equities. Holds Google, Meta along with Indian blue chips. Low turnover, value-oriented approach. Min SIP ₹1,000.
+                </div>
+                <div class="risk-meter" style="margin-top:8px;">
+                    <div class="risk-seg filled-med"></div>
+                    <div class="risk-seg filled-med"></div>
+                    <div class="risk-seg filled-med"></div>
+                    <div class="risk-seg filled-med"></div>
+                    <div class="risk-seg"></div>
+                </div>
+                <div style="font-size:0.65rem;color:var(--mediumGray);margin-top:3px;">Risk Level: Moderate (4/5)</div>
+            </div>
+
+            <div class="mf-card">
+                <div class="mf-top">
+                    <div class="mf-icon" style="background:#dcfce7;color:#15803d;"><i class="ri-cpu-line"></i></div>
+                    <div>
+                        <div class="mf-name">Nippon India Small Cap</div>
+                        <div class="mf-cat">Small Cap · Direct Growth</div>
+                        <div style="margin-top:4px;display:flex;gap:5px;">
+                            <span class="badge badge-hold">HOLD/SIP</span>
+                            <span class="badge badge-high">High Risk</span>
+                        </div>
+                    </div>
+                    <div class="mf-nav">
+                        <div class="mf-nav-val">₹148.2</div>
+                        <div class="mf-nav-lbl">NAV</div>
+                    </div>
+                </div>
+                <div class="mf-returns">
+                    <div class="mf-ret-box"><div class="mf-ret-period">1Y</div><div class="mf-ret-val bull-text">+29.4%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">3Y</div><div class="mf-ret-val bull-text">+26.8%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">5Y</div><div class="mf-ret-val bull-text">+28.3%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">10Y</div><div class="mf-ret-val bull-text">+22.1%</div></div>
+                </div>
+                <div style="font-size:0.75rem;color:var(--mediumGray);line-height:1.5;">
+                    High-return potential but volatile. Best via SIP only. Do not invest lump sum. Suitable for aggressive investors with 7+ year horizon.
+                </div>
+                <div class="risk-meter" style="margin-top:8px;">
+                    <div class="risk-seg filled-high"></div>
+                    <div class="risk-seg filled-high"></div>
+                    <div class="risk-seg filled-high"></div>
+                    <div class="risk-seg filled-high"></div>
+                    <div class="risk-seg filled-high"></div>
+                </div>
+                <div style="font-size:0.65rem;color:var(--mediumGray);margin-top:3px;">Risk Level: High (5/5)</div>
+            </div>
+
+            <!-- Debt / Hybrid -->
+            <p style="font-size:0.8rem;font-weight:600;color:#0369a1;margin-bottom:0.75rem;margin-top:1.25rem;">Debt &amp; Hybrid Funds</p>
+
+            <div class="mf-card">
+                <div class="mf-top">
+                    <div class="mf-icon" style="background:#fef3c7;color:#d97706;"><i class="ri-shield-check-line"></i></div>
+                    <div>
+                        <div class="mf-name">HDFC Balanced Advantage</div>
+                        <div class="mf-cat">Dynamic Asset Allocation · Direct</div>
+                        <div style="margin-top:4px;display:flex;gap:5px;">
+                            <span class="badge badge-buy">BUY</span>
+                            <span class="badge badge-low">Low Risk</span>
+                        </div>
+                    </div>
+                    <div class="mf-nav">
+                        <div class="mf-nav-val">₹491.7</div>
+                        <div class="mf-nav-lbl">NAV</div>
+                    </div>
+                </div>
+                <div class="mf-returns">
+                    <div class="mf-ret-box"><div class="mf-ret-period">1Y</div><div class="mf-ret-val bull-text">+14.2%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">3Y</div><div class="mf-ret-val bull-text">+13.6%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">5Y</div><div class="mf-ret-val bull-text">+12.1%</div></div>
+                    <div class="mf-ret-box"><div class="mf-ret-period">10Y</div><div class="mf-ret-val bull-text">+13.4%</div></div>
+                </div>
+                <div style="font-size:0.75rem;color:var(--mediumGray);line-height:1.5;">
+                    Automatically rebalances between equity and debt. Safer option for first-time investors. Lower downside during market corrections.
+                </div>
+                <div class="risk-meter" style="margin-top:8px;">
+                    <div class="risk-seg filled-low"></div>
+                    <div class="risk-seg filled-low"></div>
+                    <div class="risk-seg"></div>
+                    <div class="risk-seg"></div>
+                    <div class="risk-seg"></div>
+                </div>
+                <div style="font-size:0.65rem;color:var(--mediumGray);margin-top:3px;">Risk Level: Low (2/5)</div>
+            </div>
+        </div>
+
+        <!-- ════════════════════════════════
+             TAB 4: MODI YOJANA SCHEMES
+        ════════════════════════════════ -->
+        <div id="tab-schemes" class="tab-panel">
+            <p class="section-label">Government of India Savings &amp; Investment Schemes</p>
+
+            <div class="scheme-card">
+                <div class="scheme-header">
+                    <div class="scheme-icon" style="background:#fef3c7;">🏦</div>
+                    <div>
+                        <div class="scheme-title">PM Jan Dhan Yojana (PMJDY)</div>
+                        <div class="scheme-tagline">Zero-balance savings with insurance benefits</div>
+                    </div>
+                    <span class="badge badge-low" style="margin-left:auto;">Zero Risk</span>
+                </div>
+                <div class="scheme-body">
+                    <div class="scheme-row"><span class="scheme-row-label">Interest Rate</span><span class="scheme-row-val bull-text">4.0% p.a.</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Min. Deposit</span><span class="scheme-row-val">₹0 (Zero Balance)</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Insurance Cover</span><span class="scheme-row-val">₹2 Lakh (accidental)</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Overdraft Facility</span><span class="scheme-row-val">Up to ₹10,000</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Who Should Use</span><span class="scheme-row-val">Everyone — Entry point</span></div>
+                </div>
+            </div>
+
+            <div class="scheme-card">
+                <div class="scheme-header">
+                    <div class="scheme-icon" style="background:#dcfce7;">📊</div>
+                    <div>
+                        <div class="scheme-title">Public Provident Fund (PPF)</div>
+                        <div class="scheme-tagline">Govt-backed 15-year tax-free savings</div>
+                    </div>
+                    <span class="badge badge-low" style="margin-left:auto;">Zero Risk</span>
+                </div>
+                <div class="scheme-body">
+                    <div class="scheme-row"><span class="scheme-row-label">Interest Rate</span><span class="scheme-row-val bull-text">7.1% p.a. (compounded)</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Min. Deposit</span><span class="scheme-row-val">₹500/year</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Max. Deposit</span><span class="scheme-row-val">₹1.5 Lakh/year</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Lock-in</span><span class="scheme-row-val">15 years (extendable)</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Tax Benefit</span><span class="scheme-row-val">EEE — Fully tax-free</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">ROI (15 yrs, ₹1.5L/yr)</span><span class="scheme-row-val bull-text">₹40.68 Lakh</span></div>
+                </div>
+            </div>
+
+            <div class="scheme-card">
+                <div class="scheme-header">
+                    <div class="scheme-icon" style="background:#dbeafe;">👩</div>
+                    <div>
+                        <div class="scheme-title">Sukanya Samriddhi Yojana (SSY)</div>
+                        <div class="scheme-tagline">For girl child education &amp; marriage</div>
+                    </div>
+                    <span class="badge badge-low" style="margin-left:auto;">Zero Risk</span>
+                </div>
+                <div class="scheme-body">
+                    <div class="scheme-row"><span class="scheme-row-label">Interest Rate</span><span class="scheme-row-val bull-text">8.2% p.a.</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Min. Deposit</span><span class="scheme-row-val">₹250/year</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Max. Deposit</span><span class="scheme-row-val">₹1.5 Lakh/year</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Maturity</span><span class="scheme-row-val">21 years from opening</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Tax Benefit</span><span class="scheme-row-val">EEE — Fully tax-free</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Eligibility</span><span class="scheme-row-val">Girl child below 10 yrs</span></div>
+                </div>
+            </div>
+
+            <div class="scheme-card">
+                <div class="scheme-header">
+                    <div class="scheme-icon" style="background:#f3e8ff;">🏠</div>
+                    <div>
+                        <div class="scheme-title">PM Awas Yojana (PMAY)</div>
+                        <div class="scheme-tagline">Affordable housing subsidy scheme</div>
+                    </div>
+                    <span class="badge badge-low" style="margin-left:auto;">Subsidy</span>
+                </div>
+                <div class="scheme-body">
+                    <div class="scheme-row"><span class="scheme-row-label">Subsidy (EWS/LIG)</span><span class="scheme-row-val bull-text">6.5% interest subsidy</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Max. Subsidy Amount</span><span class="scheme-row-val">₹2.67 Lakh</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Eligible Income</span><span class="scheme-row-val">Up to ₹18 Lakh/year</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Loan Tenure</span><span class="scheme-row-val">Up to 20 years</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Who Should Apply</span><span class="scheme-row-val">First-time home buyers</span></div>
+                </div>
+            </div>
+
+            <div class="scheme-card">
+                <div class="scheme-header">
+                    <div class="scheme-icon" style="background:#fee2e2;">🌾</div>
+                    <div>
+                        <div class="scheme-title">PM Kisan Samman Nidhi</div>
+                        <div class="scheme-tagline">₹6,000/yr direct transfer to farmers</div>
+                    </div>
+                    <span class="badge badge-low" style="margin-left:auto;">Direct Benefit</span>
+                </div>
+                <div class="scheme-body">
+                    <div class="scheme-row"><span class="scheme-row-label">Annual Benefit</span><span class="scheme-row-val bull-text">₹6,000 (3 instalments)</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Eligibility</span><span class="scheme-row-val">Small &amp; marginal farmers</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Tax</span><span class="scheme-row-val">Tax-free</span></div>
+                </div>
+            </div>
+
+            <div class="scheme-card">
+                <div class="scheme-header">
+                    <div class="scheme-icon" style="background:#dcfce7;">🧓</div>
+                    <div>
+                        <div class="scheme-title">National Pension System (NPS)</div>
+                        <div class="scheme-tagline">Retirement corpus + tax benefit</div>
+                    </div>
+                    <span class="badge badge-med" style="margin-left:auto;">Low-Med Risk</span>
+                </div>
+                <div class="scheme-body">
+                    <div class="scheme-row"><span class="scheme-row-label">Expected Returns</span><span class="scheme-row-val bull-text">9–12% p.a. (equity tier)</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Min. Contribution</span><span class="scheme-row-val">₹500/year</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Tax Benefit</span><span class="scheme-row-val">₹2L under 80C + 80CCD(1B)</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Withdrawal</span><span class="scheme-row-val">60% lump sum at 60 (tax-free)</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Risk</span><span class="scheme-row-val">Market-linked (choose tier)</span></div>
+                </div>
+            </div>
+
+            <div class="scheme-card">
+                <div class="scheme-header">
+                    <div class="scheme-icon" style="background:#fef3c7;">🏅</div>
+                    <div>
+                        <div class="scheme-title">Sovereign Gold Bond (SGB)</div>
+                        <div class="scheme-tagline">Digital gold with 2.5% fixed interest</div>
+                    </div>
+                    <span class="badge badge-low" style="margin-left:auto;">Low Risk</span>
+                </div>
+                <div class="scheme-body">
+                    <div class="scheme-row"><span class="scheme-row-label">Fixed Interest</span><span class="scheme-row-val bull-text">2.5% p.a. + Gold appreciation</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Tenure</span><span class="scheme-row-val">8 years (exit after 5)</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Capital Gains Tax</span><span class="scheme-row-val">Zero at maturity</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Min. Investment</span><span class="scheme-row-val">1 gram of gold</span></div>
+                    <div class="scheme-row"><span class="scheme-row-label">Historical Return</span><span class="scheme-row-val bull-text">~11–13% p.a. (5-yr avg)</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ════════════════════════════════
+             TAB 5: ROI & RISK ANALYSIS
+        ════════════════════════════════ -->
+        <div id="tab-roi" class="tab-panel">
+            <p class="section-label">Structured ROI &amp; Risk Analysis</p>
+
+            <!-- ROI Chart -->
+            <div class="card">
+                <p style="font-size:0.9rem;font-weight:600;margin-bottom:1rem;">₹1 Lakh invested — 10-Year Growth Comparison</p>
+                <div style="position:relative;height:280px;">
+                    <canvas id="roiChart"></canvas>
+                </div>
+            </div>
+
+            <!-- ROI Table -->
+            <div class="card" style="margin-top:1rem;overflow-x:auto;">
+                <p style="font-size:0.9rem;font-weight:600;margin-bottom:1rem;">ROI Summary Table</p>
+                <table style="width:100%;border-collapse:collapse;font-size:0.78rem;min-width:520px;">
+                    <thead>
+                        <tr style="background:var(--lightBg);">
+                            <th style="text-align:left;padding:8px 10px;font-weight:600;border-radius:8px 0 0 8px;">Instrument</th>
+                            <th style="padding:8px 6px;font-weight:600;">Category</th>
+                            <th style="padding:8px 6px;font-weight:600;">Exp. Return</th>
+                            <th style="padding:8px 6px;font-weight:600;">1Y ROI</th>
+                            <th style="padding:8px 6px;font-weight:600;">5Y ROI</th>
+                            <th style="padding:8px 6px;font-weight:600;">Risk</th>
+                            <th style="padding:8px 6px;font-weight:600;border-radius:0 8px 8px 0;">Tax</th>
+                        </tr>
+                    </thead>
+                    <tbody id="roiTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Risk Matrix -->
+            <div class="card" style="margin-top:1rem;">
+                <p style="font-size:0.9rem;font-weight:600;margin-bottom:1rem;">Risk Factor Breakdown</p>
+
+                <div id="riskFactors"></div>
+            </div>
+
+            <!-- Allocation Donut -->
+            <div class="card" style="margin-top:1rem;">
+                <p style="font-size:0.9rem;font-weight:600;margin-bottom:1rem;">Suggested Portfolio Allocation</p>
+                <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center;">
+                    <div style="width:180px;height:180px;flex-shrink:0;margin:0 auto;">
+                        <canvas id="allocChart"></canvas>
+                    </div>
+                    <div style="flex:1;min-width:160px;" id="allocLegend"></div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /container -->
+</main>
+
+<!-- Mobile Bottom Navigation -->
+<div class="mobile-bottom-nav">
+    <a href="dashboard.html"><i class="ri-dashboard-line"></i>Dashboard</a>
+    <a href="insights.html"><i class="ri-line-chart-line"></i>Insights</a>
+    <a href="add-money.html"><i class="ri-add-circle-fill"></i></a>
+    <a href="recommendations.html" class="active"><i class="ri-funds-line"></i>Picks</a>
+    <a href="profile.html"><i class="ri-user-line"></i>Profile</a>
+</div>
+
+<script>
+// ── Tab switching ──
+function switchTab(id) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    event.currentTarget.classList.add('active');
+
+    if (id === 'heatmap') renderHeatmap();
+    if (id === 'roi')     renderROI();
+}
+
+// ── Mobile nav ──
+document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+    document.getElementById('mobile-nav').classList.toggle('active');
+});
+
+// ── Wallet display ──
+try {
+    const b = parseFloat(sessionStorage.getItem('walletBalance') || '0');
+    document.getElementById('walletDisplay').textContent =
+        '₹' + b.toLocaleString('en-IN', {maximumFractionDigits:0});
+} catch(e) {}
+
+// ══════════════════════════════════════
+//  HEATMAP DATA
+// ══════════════════════════════════════
+const heatmapStocks = [
+    { name:'RELIANCE', change:+2.4, sector:'Energy',      desc:'Strong retail + Jio growth' },
+    { name:'TCS',      change:+1.1, sector:'IT',          desc:'AI deals boosting revenue' },
+    { name:'HDFCBANK', change:+0.8, sector:'Banking',     desc:'Post-merger stability' },
+    { name:'INFY',     change:+1.8, sector:'IT',          desc:'Cloud deals, margin expansion' },
+    { name:'ICICIBANK',change:+1.4, sector:'Banking',     desc:'Strong retail loan growth' },
+    { name:'HINDUNILVR',change:-0.6,sector:'FMCG',        desc:'Rural slowdown pressuring margins' },
+    { name:'SBIN',     change:+0.5, sector:'Banking',     desc:'PSU bank, stable NPA' },
+    { name:'BAJFINANCE',change:+3.1,sector:'NBFC',        desc:'Stellar Q3, NIM improving' },
+    { name:'BHARTIARTL',change:+2.7,sector:'Telecom',     desc:'Tariff hike boosting ARPU' },
+    { name:'KOTAKBANK', change:-0.9,sector:'Banking',     desc:'Regulatory concerns' },
+    { name:'WIPRO',    change:+0.4, sector:'IT',          desc:'Turnaround underway' },
+    { name:'LT',       change:+2.2, sector:'Infra',       desc:'Order book at record high' },
+    { name:'ASIANPAINT',change:-1.2,sector:'Consumer',    desc:'Input cost headwinds' },
+    { name:'MARUTI',   change:+1.6, sector:'Auto',        desc:'SUV demand strong' },
+    { name:'SUNPHARMA', change:+1.9,sector:'Pharma',      desc:'US generic exports growing' },
+    { name:'ADANIPORTS',change:+1.9,sector:'Infra',       desc:'Port volumes at record' },
+    { name:'NTPC',     change:+0.7, sector:'Energy',      desc:'Renewable capacity expansion' },
+    { name:'ZOMATO',   change:+3.6, sector:'Tech',        desc:'Blinkit GOV momentum' },
+    { name:'PAYTM',    change:-1.8, sector:'Fintech',     desc:'RBI regulatory overhang' },
+    { name:'ONGC',     change:-0.4, sector:'Energy',      desc:'Crude price volatility' },
+    { name:'TATASTEEL', change:+0.3,sector:'Metal',       desc:'Muted domestic demand' },
+    { name:'JSWSTEEL',  change:+0.6,sector:'Metal',       desc:'Capex cycle beneficiary' },
+    { name:'DRREDDY',   change:+1.1,sector:'Pharma',      desc:'Strong US pipeline' },
+    { name:'TECHM',     change:+0.9,sector:'IT',          desc:'New CEO strategy bearing fruit' },
+    { name:'HCLTECH',   change:+1.4,sector:'IT',          desc:'IT services recovery' },
+    { name:'TITAN',     change:-0.7,sector:'Jewellery',   desc:'Gold price volatility impact' },
+    { name:'NESTLEIND', change:-0.3,sector:'FMCG',        desc:'Slowdown in premium segment' },
+    { name:'POWERGRID', change:+0.9,sector:'Utilities',   desc:'Stable regulated returns' },
+];
+
+function getHeatClass(ch) {
+    if (ch >= 3)   return 'h-bull-3';
+    if (ch >= 1.5) return 'h-bull-2';
+    if (ch > 0)    return 'h-bull-1';
+    if (ch === 0)  return 'h-neut';
+    if (ch > -1.5) return 'h-bear-1';
+    if (ch > -3)   return 'h-bear-2';
+    return 'h-bear-3';
+}
+
+function renderHeatmap() {
+    const grid = document.getElementById('heatmapGrid');
+    if (grid.innerHTML !== '') return; // already rendered
+
+    let bull = 0, bear = 0, neut = 0;
+    grid.innerHTML = heatmapStocks.map(s => {
+        const cls = getHeatClass(s.change);
+        const sign = s.change >= 0 ? '+' : '';
+        if (s.change > 0.3) bull++;
+        else if (s.change < -0.3) bear++;
+        else neut++;
+        return `<div class="heatmap-cell ${cls}"
+                     onmouseenter="showTip(event,'${s.name}','${s.sector}','${s.desc}',${s.change})"
+                     onmouseleave="hideTip()">
+            <div class="cell-name">${s.name}</div>
+            <div class="cell-change">${sign}${s.change}%</div>
+            <div class="cell-sector">${s.sector}</div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('bullCount').textContent = bull;
+    document.getElementById('bearCount').textContent = bear;
+    document.getElementById('neutCount').textContent = neut;
+
+    const pct = Math.round((bull / heatmapStocks.length) * 100);
+    document.getElementById('sentimentBar').style.width = pct + '%';
+
+    const sent = pct >= 65 ? '🟢 Broadly Bullish' : pct >= 45 ? '🟡 Mixed / Neutral' : '🔴 Bearish';
+    document.getElementById('overallSentiment').textContent = sent;
+}
+
+const tip = document.getElementById('heatmap-tooltip');
+function showTip(e, name, sector, desc, ch) {
+    const sign = ch >= 0 ? '+' : '';
+    tip.innerHTML = `<strong>${name}</strong> (${sector})<br>${sign}${ch}% today<br><span style="opacity:0.8">${desc}</span>`;
+    tip.style.left = (e.clientX + 12) + 'px';
+    tip.style.top  = (e.clientY + 12) + 'px';
+    tip.style.opacity = 1;
+}
+function hideTip() { tip.style.opacity = 0; }
+
+// ══════════════════════════════════════
+//  ROI DATA & CHARTS
+// ══════════════════════════════════════
+const roiData = [
+    { name:'PPF',           cat:'Govt Scheme', rate:7.1,  risk:'None',   tax:'EEE',    color:'#16a34a' },
+    { name:'SSY',           cat:'Govt Scheme', rate:8.2,  risk:'None',   tax:'EEE',    color:'#0ea5e9' },
+    { name:'NPS (Equity)',  cat:'Govt Scheme', rate:10.5, risk:'Low-Med', tax:'Partial',color:'#8b5cf6' },
+    { name:'SGB',           cat:'Govt Scheme', rate:11.0, risk:'Low',    tax:'EEE*',   color:'#f59e0b' },
+    { name:'Mirae Large Cap',cat:'MF Equity',  rate:15.0, risk:'Low-Med', tax:'LTCG 10%',color:'#3b82f6'},
+    { name:'PPFCF',         cat:'MF Equity',  rate:17.5, risk:'Moderate',tax:'LTCG 10%',color:'#7311cf'},
+    { name:'Nippon SmCap',  cat:'MF Equity',  rate:22.0, risk:'High',   tax:'LTCG 10%',color:'#ef4444'},
+    { name:'HDFC Bal. Adv.',cat:'MF Hybrid',  rate:12.5, risk:'Low',    tax:'LTCG 10%',color:'#d97706'},
+    { name:'Reliance',      cat:'Stock',       rate:19.0, risk:'Medium', tax:'LTCG 10%',color:'#1d4ed8'},
+    { name:'TCS',           cat:'Stock',       rate:14.5, risk:'Low',    tax:'LTCG 10%',color:'#0369a1'},
+];
+
+function calcROI(rate, years) {
+    return Math.round(100000 * Math.pow(1 + rate/100, years));
+}
+
+let roiChartObj = null;
+let allocChartObj = null;
+
+function renderROI() {
+    if (roiChartObj) return;
+
+    // ── Line chart ──
+    const years = [1, 2, 3, 5, 7, 10];
+    const datasets = roiData.slice(0, 6).map(d => ({
+        label: d.name,
+        data: years.map(y => calcROI(d.rate, y)),
+        borderColor: d.color,
+        backgroundColor: d.color + '15',
+        borderWidth: 2,
+        pointRadius: 3,
+        tension: 0.4,
+        fill: false
+    }));
+
+    const ctx = document.getElementById('roiChart').getContext('2d');
+    roiChartObj = new Chart(ctx, {
+        type: 'line',
+        data: { labels: years.map(y => y + 'Y'), datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ' ₹' + ctx.raw.toLocaleString('en-IN')
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    ticks: {
+                        callback: v => '₹' + (v/100000).toFixed(1) + 'L',
+                        font: { size: 10 }
+                    },
+                    grid: { color: '#f3f4f6' }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // ── Table ──
+    const tbody = document.getElementById('roiTableBody');
+    tbody.innerHTML = roiData.map((d, i) => {
+        const r1 = calcROI(d.rate, 1);
+        const r5 = calcROI(d.rate, 5);
+        const riskClass = d.risk === 'None' || d.risk === 'Low' ? 'badge-low' :
+                          d.risk === 'High' ? 'badge-high' : 'badge-med';
+        return `<tr style="border-bottom:1px solid var(--lightBg);">
+            <td style="padding:8px 10px;font-weight:600;white-space:nowrap;">${d.name}</td>
+            <td style="padding:8px 6px;color:var(--mediumGray);">${d.cat}</td>
+            <td style="padding:8px 6px;font-weight:700;color:var(--bull);">${d.rate}%</td>
+            <td style="padding:8px 6px;color:var(--bull);">₹${r1.toLocaleString('en-IN')}</td>
+            <td style="padding:8px 6px;color:var(--bull);font-weight:700;">₹${r5.toLocaleString('en-IN')}</td>
+            <td style="padding:8px 6px;"><span class="badge ${riskClass}">${d.risk}</span></td>
+            <td style="padding:8px 6px;font-size:0.72rem;color:var(--mediumGray);">${d.tax}</td>
+        </tr>`;
+    }).join('');
+
+    // ── Risk factor bars ──
+    const risks = [
+        { name:'PPF / SSY / SGB',         score:2,  label:'Very Low — Govt guaranteed',  color:'#16a34a' },
+        { name:'NPS (Equity Tier)',        score:30, label:'Low-Medium — Market-linked',   color:'#22c55e' },
+        { name:'Large Cap MF (Mirae)',     score:40, label:'Moderate — Nifty correlated',  color:'#f59e0b' },
+        { name:'Flexi Cap MF (PPFCF)',     score:50, label:'Moderate — Global + domestic', color:'#f59e0b' },
+        { name:'Balanced Adv. (HDFC)',     score:30, label:'Low-Moderate — Rebalanced',    color:'#22c55e' },
+        { name:'Large Cap Stocks',        score:55, label:'Medium — Company + market risk',color:'#f59e0b' },
+        { name:'Mid Cap Stocks',          score:68, label:'Medium-High — Volatile',        color:'#ef4444' },
+        { name:'Small Cap MF (Nippon)',   score:82, label:'High — Deep drawdowns possible',color:'#dc2626' },
+        { name:'Paytm / Loss-making cos.',score:92, label:'Very High — Speculative',       color:'#991b1b' },
+    ];
+
+    document.getElementById('riskFactors').innerHTML = risks.map(r => `
+        <div style="margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px;">
+                <span style="font-weight:600;">${r.name}</span>
+                <span style="color:var(--mediumGray);font-size:0.7rem;">${r.label}</span>
+            </div>
+            <div style="height:8px;background:var(--lightBg);border-radius:99px;overflow:hidden;">
+                <div style="height:100%;width:${r.score}%;background:${r.color};border-radius:99px;transition:width 1s ease;"></div>
+            </div>
+        </div>`).join('');
+
+    // ── Donut chart ──
+    const allocLabels = ['Large Cap Stocks (15%)', 'Mid Cap Stocks (10%)', 'Equity MF (25%)',
+                         'PPF / Govt (20%)', 'NPS (10%)', 'SGB / Gold (10%)', 'Liquid / FD (10%)'];
+    const allocVals   = [15, 10, 25, 20, 10, 10, 10];
+    const allocColors = ['#3b82f6','#8b5cf6','#0ea5e9','#16a34a','#7311cf','#f59e0b','#94a3b8'];
+
+    const actx = document.getElementById('allocChart').getContext('2d');
+    allocChartObj = new Chart(actx, {
+        type: 'doughnut',
+        data: {
+            labels: allocLabels,
+            datasets: [{ data: allocVals, backgroundColor: allocColors, borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: {
+            cutout: '68%',
+            plugins: { legend: { display: false } },
+            responsive: true,
+            maintainAspectRatio: true
+        }
+    });
+
+    document.getElementById('allocLegend').innerHTML = allocLabels.map((l, i) => `
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px;font-size:0.75rem;">
+            <div style="width:10px;height:10px;border-radius:3px;background:${allocColors[i]};flex-shrink:0;"></div>
+            <span>${l}</span>
+        </div>`).join('');
+}
+
+// Render heatmap immediately if that tab loads
+renderHeatmap();
+</script>
+</body>
+</html>

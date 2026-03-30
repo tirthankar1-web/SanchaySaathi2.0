@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Insights | Sanchay Saathi</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .insights {
+            padding: 1.5rem 0 5rem 0;
+            background-color: var(--lightBg);
+            min-height: 100vh;
+        }
+
+        .insights-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .insights-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .insights-subtitle {
+            color: var(--mediumGray);
+            font-size: 0.875rem;
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .insights-card {
+            background-color: var(--white);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* ── AI Chat Panel ── */
+        .ai-panel {
+            background: linear-gradient(135deg, #f0f4ff, #f5f0ff);
+            border: 1px solid #dde6ff;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .ai-panel-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .ai-avatar {
+            width: 2.5rem;
+            height: 2.5rem;
+            background: linear-gradient(135deg, #3b82f6, #7311cf);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .ai-panel-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--black);
+        }
+
+        .ai-panel-sub {
+            font-size: 0.75rem;
+            color: var(--mediumGray);
+        }
+
+        .ai-badge {
+            margin-left: auto;
+            font-size: 0.7rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #3b82f6, #7311cf);
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+        }
+
+        /* Prompt chips */
+        .prompt-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .prompt-chip {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 2rem;
+            padding: 0.35rem 0.85rem;
+            font-size: 0.8rem;
+            color: var(--black);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .prompt-chip:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        /* Input row */
+        .ai-input-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .ai-input {
+            flex: 1;
+            padding: 0.65rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 2rem;
+            font-size: 0.9rem;
+            background: white;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .ai-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+        }
+
+        .ai-send-btn {
+            padding: 0.65rem 1.25rem;
+            background: linear-gradient(135deg, #3b82f6, #7311cf);
+            color: white;
+            border: none;
+            border-radius: 2rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+
+        .ai-send-btn:hover {
+            opacity: 0.9;
+        }
+
+        .ai-send-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        /* Response box */
+        .ai-response-box {
+            margin-top: 1rem;
+            background: white;
+            border-radius: var(--radius);
+            border: 1px solid #e5e7eb;
+            min-height: 80px;
+            padding: 1rem 1.1rem;
+            font-size: 0.9rem;
+            line-height: 1.7;
+            color: var(--black);
+            display: none;
+        }
+
+        .ai-response-box.visible {
+            display: block;
+        }
+
+        .ai-response-box.loading {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--mediumGray);
+        }
+
+        .ai-thinking-dots span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: bounce-dot 1.2s infinite ease-in-out;
+        }
+
+        .ai-thinking-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .ai-thinking-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce-dot {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0.7);
+                opacity: 0.4;
+            }
+
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Formatted AI response */
+        .ai-response-content h3 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin: 0.75rem 0 0.35rem;
+            color: var(--primary-dark);
+        }
+
+        .ai-response-content h3:first-child {
+            margin-top: 0;
+        }
+
+        .ai-response-content p {
+            margin: 0 0 0.6rem;
+            font-size: 0.875rem;
+        }
+
+        .ai-response-content ul {
+            padding-left: 1.25rem;
+            margin: 0.3rem 0 0.6rem;
+            font-size: 0.875rem;
+        }
+
+        .ai-response-content li {
+            margin-bottom: 0.3rem;
+        }
+
+        .ai-disclaimer {
+            margin-top: 0.75rem;
+            padding: 0.5rem 0.75rem;
+            background: #fff9e6;
+            border-left: 3px solid var(--neutral);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            font-size: 0.75rem;
+            color: #92600a;
+        }
+
+        /* ── Sentiment cards ── */
+        .sentiment-card {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border-radius: var(--radius);
+            margin-bottom: 1rem;
+            background-color: var(--lightBg);
+            transition: transform 0.2s ease;
+        }
+
+        .sentiment-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .sentiment-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .sentiment-icon {
+            width: 3rem;
+            height: 3rem;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            flex-shrink: 0;
+            font-size: 1.5rem;
+        }
+
+        .sentiment-icon.positive {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--positive);
+        }
+
+        .sentiment-icon.neutral {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--neutral);
+        }
+
+        .sentiment-icon.negative {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--negative);
+        }
+
+        .sentiment-info {
+            flex: 1;
+        }
+
+        .sentiment-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .sentiment-description {
+            font-size: 0.75rem;
+            color: var(--mediumGray);
+        }
+
+        .sentiment-score {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .sentiment-value {
+            font-weight: 700;
+            font-size: 1.125rem;
+        }
+
+        .sentiment-status {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 1rem;
+            font-weight: 500;
+        }
+
+        .sentiment-status.positive {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--positive);
+        }
+
+        .sentiment-status.neutral {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--neutral);
+        }
+
+        .sentiment-status.negative {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--negative);
+        }
+
+        /* ── Recommendation cards ── */
+        .recommendation-card {
+            border: 1px solid var(--lightBg);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .recommendation-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .recommendation-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .recommendation-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .recommendation-logo {
+            width: 2.5rem;
+            height: 2.5rem;
+            background-color: var(--primary-light);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 0.75rem;
+        }
+
+        .recommendation-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .recommendation-symbol {
+            font-size: 0.75rem;
+            color: var(--lightGray);
+        }
+
+        .recommendation-details {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .recommendation-item {
+            flex: 1;
+        }
+
+        .recommendation-label {
+            font-size: 0.75rem;
+            color: var(--lightGray);
+            margin-bottom: 0.25rem;
+        }
+
+        .recommendation-value {
+            font-weight: 600;
+        }
+
+        .recommendation-action {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .recommendation-status {
+            padding: 0.25rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .recommendation-status.buy {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--positive);
+        }
+
+        .recommendation-status.hold {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--neutral);
+        }
+
+        .recommendation-status.sell {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--negative);
+        }
+
+        /* ── Article cards ── */
+        .article-card {
+            border: 1px solid var(--lightBg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin-bottom: 1rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .article-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .article-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .article-image {
+            height: 160px;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .article-content {
+            padding: 1rem;
+        }
+
+        .article-meta {
+            display: flex;
+            gap: 0.75rem;
+            font-size: 0.75rem;
+            color: var(--lightGray);
+            margin-bottom: 0.5rem;
+        }
+
+        .article-category {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            padding: 0.15rem 0.5rem;
+            border-radius: 1rem;
+            font-weight: 500;
+        }
+
+        .article-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .article-description {
+            font-size: 0.8rem;
+            color: var(--mediumGray);
+            margin-bottom: 0.75rem;
+        }
+
+        .btn-sm {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.8rem;
+        }
+
+        .portfolio-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        @media (min-width: 768px) {
+            .insights-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <div class="logo-icon"><i class="ri-line-chart-fill"></i></div>
+                <h1 class="logo-text">Sanchay<span class="accent">Saathi</span></h1>
+            </div>
+            <nav class="desktop-nav">
+
+                <a href="dashboard.html" class="nav-link">Dashboard</a>
+                <a href="risk-management.html" class="nav-link">Risk Management</a>
+                <a href="profile.html" class="nav-link">Profile</a>
+            </nav>
+            <button id="mobile-menu-btn" class="mobile-menu-btn">
+                <i class="ri-menu-line"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation -->
+    <div id="mobile-nav" class="mobile-nav">
+
+        <a href="dashboard.html" class="mobile-nav-link">Dashboard</a>
+        <a href="risk-management.html" class="nav-link">Risk Management</a>
+        <a href="profile.html" class="mobile-nav-link">Profile</a>
+    </div>
+
+    <main class="insights">
+        <div class="container">
+            <div class="insights-header">
+                <h1 class="insights-title">AI Insights</h1>
+                <p class="insights-subtitle">Powered by Claude AI · Personalised for your portfolio</p>
+            </div>
+
+            <!-- ══════════════════════════════════════
+                 AI CHAT / INSIGHTS ENGINE
+            ══════════════════════════════════════ -->
+            <div class="ai-panel">
+                <div class="ai-panel-header">
+                    <div class="ai-avatar"><i class="ri-robot-line"></i></div>
+                    <div>
+                        <div class="ai-panel-title">Saathi AI</div>
+                        <div class="ai-panel-sub">Your personal investment advisor</div>
+                    </div>
+                    <span class="ai-badge">Powered by Claude</span>
+                </div>
+
+                <!-- Quick prompt chips -->
+                <div class="prompt-chips">
+                    <button class="prompt-chip"
+                        onclick="fillPrompt('Analyse my portfolio risk based on my wallet balance')">📊 Analyse my
+                        risk</button>
+                    <button class="prompt-chip"
+                        onclick="fillPrompt('Should I invest in Nifty 50 index funds right now?')">📈 Nifty 50
+                        advice</button>
+                    <button class="prompt-chip"
+                        onclick="fillPrompt('Give me a beginner investment plan for ₹5,000 per month')">💡 Beginner
+                        plan</button>
+                    <button class="prompt-chip"
+                        onclick="fillPrompt('What are the safest investment options in India in 2025?')">🛡️ Safe
+                        investments</button>
+                    <button class="prompt-chip"
+                        onclick="fillPrompt('Explain SIP vs lump sum investing for Indian markets')">🔄 SIP vs Lump
+                        Sum</button>
+                </div>
+
+                <!-- Input -->
+                <div class="ai-input-row">
+                    <input id="aiPromptInput" class="ai-input" type="text"
+                        placeholder="Ask about markets, your portfolio, investment strategies…"
+                        onkeydown="if(event.key==='Enter') askAI()">
+                    <button id="aiSendBtn" class="ai-send-btn" onclick="askAI()">
+                        <i class="ri-send-plane-fill"></i> Ask
+                    </button>
+                </div>
+
+                <!-- Response -->
+                <div id="aiResponseBox" class="ai-response-box">
+                    <div id="aiResponseContent"></div>
+                </div>
+            </div>
+            <!-- END AI PANEL -->
+
+            <div class="insights-grid">
+                <!-- LEFT: Sector Sentiment -->
+                <div>
+                    <div class="insights-card">
+                        <h2 class="portfolio-title" style="margin-bottom: 1rem;">Sector Sentiment</h2>
+
+                        <div class="sentiment-card">
+                            <div class="sentiment-icon positive"><i class="ri-code-s-slash-line"></i></div>
+                            <div class="sentiment-info">
+                                <div class="sentiment-name">Technology</div>
+                                <div class="sentiment-description">Strong earnings, AI tailwinds continuing</div>
+                            </div>
+                            <div class="sentiment-score">
+                                <div class="sentiment-value">0.85</div>
+                                <div class="sentiment-status positive">Bullish</div>
+                            </div>
+                        </div>
+
+                        <div class="sentiment-card">
+                            <div class="sentiment-icon positive"><i class="ri-bank-fill"></i></div>
+                            <div class="sentiment-info">
+                                <div class="sentiment-name">Banking & Finance</div>
+                                <div class="sentiment-description">Stable credit growth, RBI hold expected</div>
+                            </div>
+                            <div class="sentiment-score">
+                                <div class="sentiment-value">0.74</div>
+                                <div class="sentiment-status positive">Bullish</div>
+                            </div>
+                        </div>
+
+                        <div class="sentiment-card">
+                            <div class="sentiment-icon positive"><i class="ri-hospital-line"></i></div>
+                            <div class="sentiment-info">
+                                <div class="sentiment-name">Healthcare</div>
+                                <div class="sentiment-description">Defensive play; exports strong</div>
+                            </div>
+                            <div class="sentiment-score">
+                                <div class="sentiment-value">0.69</div>
+                                <div class="sentiment-status positive">Bullish</div>
+                            </div>
+                        </div>
+
+                        <div class="sentiment-card">
+                            <div class="sentiment-icon neutral"><i class="ri-shopping-bag-line"></i></div>
+                            <div class="sentiment-info">
+                                <div class="sentiment-name">Consumer Goods</div>
+                                <div class="sentiment-description">Inflation pressures, mixed spending</div>
+                            </div>
+                            <div class="sentiment-score">
+                                <div class="sentiment-value">0.58</div>
+                                <div class="sentiment-status neutral">Neutral</div>
+                            </div>
+                        </div>
+
+                        <div class="sentiment-card">
+                            <div class="sentiment-icon negative"><i class="ri-oil-line"></i></div>
+                            <div class="sentiment-info">
+                                <div class="sentiment-name">Energy</div>
+                                <div class="sentiment-description">Volatile crude, renewable transition</div>
+                            </div>
+                            <div class="sentiment-score">
+                                <div class="sentiment-value">0.35</div>
+                                <div class="sentiment-status negative">Bearish</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Recommendations + News -->
+                <div>
+                    <div class="insights-card">
+                        <h2 class="portfolio-title" style="margin-bottom: 1rem;">Investment Recommendations</h2>
+
+                        <div class="recommendation-card">
+                            <div class="recommendation-header">
+                                <div class="recommendation-logo"><i class="ri-code-s-slash-line"></i></div>
+                                <div>
+                                    <div class="recommendation-name">Nifty IT Index Fund</div>
+                                    <div class="recommendation-symbol">NIFTYIT</div>
+                                </div>
+                            </div>
+                            <div class="recommendation-details">
+                                <div class="recommendation-item">
+                                    <div class="recommendation-label">Return (1Y)</div>
+                                    <div class="recommendation-value">+18.5%</div>
+                                </div>
+                                <div class="recommendation-item">
+                                    <div class="recommendation-label">Risk Level</div>
+                                    <div class="recommendation-value">Moderate</div>
+                                </div>
+                                <div class="recommendation-item">
+                                    <div class="recommendation-label">Sentiment</div>
+                                    <div class="recommendation-value">0.85</div>
+                                </div>
+                            </div>
+                            <div class="recommendation-action">
+                                <div class="recommendation-status buy">Strong Buy</div>
+                                <button class="btn btn-primary btn-sm">Invest Now</button>
+                            </div>
+                        </div>
+
+                        <div class="recommendation-card">
+                            <div class="recommendation-header">
+                                <div class="recommendation-logo"><i class="ri-bank-fill"></i></div>
+                                <div>
+                                    <div class="recommendation-name">Bank Nifty ETF</div>
+                                    <div class="recommendation-symbol">BANKNIFTY</div>
+                                </div>
+                            </div>
+                            <div class="recommendation-details">
+                                <div class="recommendation-item">
+                                    <div class="recommendation-label">Return (1Y)</div>
+                                    <div class="recommendation-value">+12.7%</div>
+                                </div>
+                                <div class="recommendation-item">
+                                    <div class="recommendation-label">Risk Level</div>
+                                    <div class="recommendation-value">Moderate</div>
+                                </div>
+                                <div class="recommendation-item">
+                                    <div class="recommendation-label">Sentiment</div>
+                                    <div class="recommendation-value">0.74</div>
+                                </div>
+                            </div>
+                            <div class="recommendation-action">
+                                <div class="recommendation-status buy">Buy</div>
+                                <button class="btn btn-primary btn-sm">Invest Now</button>
+                            </div>
+                        </div>
+
+                        <div class="recommendation-card">
+                            <div class="recommendation-header">
+                                <div class="recommendation-logo"><i class="ri-building-line"></i></div>
+                                <div>
+                                    <div class="recommendation-name">Reliance Industries</div>
+                                    <div class="recommendation-symbol">RELIANCE</div>
+                                </div>
+                            </div>
+                            <div class="recommendation-details">
+                                <div class="recommendation-item">
+                                    <div class="recommendation-label">Return (1Y)</div>
+                                    <div class="recommendation-value">+15.2%</div>
+                                </div>
+                                <div class="recommendation-item">
+                                    <div class="recommendation-label">Risk Level</div>
+                                    <div class="recommendation-value">Medium</div>
+                                </div>
+                                <div class="recommendation-item">
+                                    <div class="recommendation-label">Sentiment</div>
+                                    <div class="recommendation-value">0.85</div>
+                                </div>
+                            </div>
+                            <div class="recommendation-action">
+                                <div class="recommendation-status buy">Buy</div>
+                                <button class="btn btn-primary btn-sm">Invest Now</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Market News -->
+                    <div class="insights-card" style="margin-top: 1.5rem;">
+                        <h2 class="portfolio-title" style="margin-bottom: 1rem;">Market Insights</h2>
+
+                        <div class="article-card">
+                            <div class="article-image"
+                                style="background-image: url('https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80');">
+                            </div>
+                            <div class="article-content">
+                                <div class="article-meta">
+                                    <span class="article-category">Investing</span>
+                                    <span>Mar 21, 2026</span>
+                                </div>
+                                <h3 class="article-title">Small Investments, Big Returns: The Power of Micro-Investing
+                                </h3>
+                                <p class="article-description">Learn how small, consistent investments can lead to
+                                    significant long-term wealth creation and financial security.</p>
+                                <button class="btn btn-outline btn-sm">Read More</button>
+                            </div>
+                        </div>
+
+                        <div class="article-card">
+                            <div class="article-image"
+                                style="background-image: url('https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80');">
+                            </div>
+                            <div class="article-content">
+                                <div class="article-meta">
+                                    <span class="article-category">AI</span>
+                                    <span>Mar 20, 2026</span>
+                                </div>
+                                <h3 class="article-title">How AI is Revolutionising the Investment Landscape in India
+                                </h3>
+                                <p class="article-description">Discover how artificial intelligence is changing the way
+                                    investors analyse market trends and make decisions.</p>
+                                <button class="btn btn-outline btn-sm">Read More</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <div class="mobile-bottom-nav">
+        <a href="dashboard.html">
+            <i class="ri-dashboard-line"></i>
+            Dashboard
+        </a>
+        <a href="insights.html" class="active">
+            <i class="ri-line-chart-line"></i>
+            Insights
+        </a>
+        <a href="add-money.html">
+            <i class="ri-add-circle-fill"></i>
+        </a>
+        <a href="#">
+            <i class="ri-pie-chart-line"></i>
+            Invest
+        </a>
+        <a href="profile.html">
+            <i class="ri-user-line"></i>
+            Profile
+        </a>
+    </div>
+
+    <script>
+        const BACKEND_URL = "http://localhost:5000/ask-ai";
+
+        const SYSTEM_PROMPT = `You are Saathi AI, a personal finance advisor for Indian users.
+
+- Give practical advice (NSE, SIP, mutual funds, etc.)
+- Keep answers concise
+- Use markdown formatting
+- End with disclaimer`;
+
+        function renderMarkdown(text) {
+            return text
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+                .replace(/^- (.+)$/gm, '<li>$1</li>')
+                .replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/^(?!<[hup])(.+)$/gm, '<p>$1</p>');
+        }
+
+        async function askAI() {
+            const input = document.getElementById('aiPromptInput');
+            const responseBox = document.getElementById('aiResponseBox');
+            const responseContent = document.getElementById('aiResponseContent');
+            const sendBtn = document.getElementById('aiSendBtn');
+
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            sendBtn.disabled = true;
+            sendBtn.innerText = "Thinking...";
+
+            responseBox.className = "ai-response-box visible";
+            responseContent.innerHTML = "⏳ Thinking...";
+
+            try {
+                const res = await fetch(BACKEND_URL, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        system_instruction: {
+                            parts: [{ text: SYSTEM_PROMPT }]
+                        },
+                        contents: [
+                            { role: "user", parts: [{ text: prompt }] }
+                        ]
+                    })
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.error || "Request failed");
+                }
+
+                const aiText =
+                    data.candidates?.[0]?.content?.parts?.map(p => p.text).join("\n") ||
+                    "No response";
+
+                responseContent.innerHTML = `
+            ${renderMarkdown(aiText)}
+            <div style="margin-top:10px;font-size:12px;color:#999;">
+                ⚠️ Educational only. Not financial advice.
+            </div>
+        `;
+
+                input.value = "";
+
+            } catch (err) {
+                console.warn("AI Backend unreachable. Using fallback response.", err);
+                
+                // Graceful fallback if backend is offline
+                const mockText = "I'm currently unable to connect to my backend server, but I can still offer some general advice. Regarding **" + prompt + "**, always ensure you maintain a diversified portfolio and keep a strict budget according to rules like the 50/30/20 budget method.";
+                
+                responseContent.innerHTML = `
+            ${renderMarkdown(mockText)}
+            <div style="margin-top:10px;font-size:12px;color:#b45309; background: rgba(245, 158, 11, 0.1); padding: 8px; border-radius: 4px; border-left: 3px solid #f59e0b;">
+                <i class="ri-wifi-off-line" style="margin-right: 4px;"></i> <strong>Offline Mode:</strong> The local AI backend is unreachable. Displaying a fallback response.
+            </div>
+        `;
+                input.value = "";
+            }
+
+            sendBtn.disabled = false;
+            sendBtn.innerText = "Ask";
+        }
+    </script>
+</body>
+
+</html>
